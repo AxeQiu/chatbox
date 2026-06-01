@@ -144,6 +144,58 @@ describe('buildImportedProviderSettingsUpdate', () => {
     })
   })
 
+  it('includes credential fields (accessKey, secretKey, sessionToken, region) in provider settings', () => {
+    const update = buildImportedProviderSettingsUpdate({
+      importedConfig: {
+        id: ModelProviderEnum.Bedrock,
+        apiHost: '',
+        accessKey: 'AKIAIOSFODNN7EXAMPLE',
+        secretKey: 'wJalrXUtnFEMI/EXAMPLEKEY',
+        sessionToken: 'FwoGZXIvY...EXAMPLETOKEN',
+        region: 'us-west-2',
+        models: [{ modelId: 'anthropic.claude-v2' }],
+      },
+      existingProvider: {
+        id: ModelProviderEnum.Bedrock,
+        name: 'AWS Bedrock',
+        type: ModelProviderType.OpenAI,
+      },
+      providers: {},
+      customProviders: [],
+    })
+
+    expect(update.providers?.[ModelProviderEnum.Bedrock]).toMatchObject({
+      accessKey: 'AKIAIOSFODNN7EXAMPLE',
+      secretKey: 'wJalrXUtnFEMI/EXAMPLEKEY',
+      sessionToken: 'FwoGZXIvY...EXAMPLETOKEN',
+      region: 'us-west-2',
+    })
+  })
+
+  it('omits credential fields when they are not present in imported config', () => {
+    const update = buildImportedProviderSettingsUpdate({
+      importedConfig: {
+        id: ModelProviderEnum.OpenAI,
+        apiHost: 'https://api.openai.com',
+        apiKey: 'sk-test',
+        models: [{ modelId: 'gpt-5' }],
+      },
+      existingProvider: {
+        id: ModelProviderEnum.OpenAI,
+        name: 'OpenAI',
+        type: ModelProviderType.OpenAI,
+      },
+      providers: {},
+      customProviders: [],
+    })
+
+    const settings = update.providers?.[ModelProviderEnum.OpenAI]
+    expect(settings).not.toHaveProperty('accessKey')
+    expect(settings).not.toHaveProperty('secretKey')
+    expect(settings).not.toHaveProperty('sessionToken')
+    expect(settings).not.toHaveProperty('region')
+  })
+
   it('rejects custom providers whose ids conflict with builtin providers', () => {
     expect(() =>
       buildImportedProviderSettingsUpdate({
